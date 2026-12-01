@@ -84,6 +84,39 @@
   strong {
     color: var(--text);
   }
+
+  .politics-content a,
+  &__consent a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .politics-content a[href^='tel:'] {
+    white-space: nowrap;
+  }
+
+  &__consent {
+    max-width: 748px;
+
+    h1 {
+      margin-bottom: 24px;
+      font-size: clamp(1.55rem, 3.5vw, 2rem);
+      line-height: 1.25;
+    }
+
+    h2 {
+      margin: 20px 0 6px;
+      font-size: 1.15rem;
+      text-align: left;
+    }
+  }
+
+  &__consent-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+  }
 }
 
 /* LIGHT THEME OVERRIDES */

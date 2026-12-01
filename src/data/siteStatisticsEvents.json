@@ -1,0 +1,10 @@
+{
+  "homeViews": "Просмотры главной",
+  "priceViews": "Просмотры прайса",
+  "manualOpens": "Открытия формы по кнопке",
+  "automaticOpens": "Автоматические открытия формы",
+  "phoneClicks": "Телефон",
+  "maxClicks": "MAX",
+  "telegramClicks": "Telegram",
+  "whatsappClicks": "WhatsApp"
+}

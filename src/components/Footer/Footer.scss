@@ -67,6 +67,10 @@
 
   /* COOKIES */
   &__cookies {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 18px;
     max-width: 900px;
     font-size: 11px;
     line-height: 1.6;
@@ -80,7 +84,8 @@
   }
 
   /* LINKS */
-  a {
+  a,
+  &__cookies button {
     color: var(--accent);
     text-decoration: none;
     position: relative;
@@ -102,9 +107,23 @@
       color: var(--accent-2);
 
       &::after {
+        left: 0;
         background: var(--accent-2);
         opacity: 0.8;
       }
+    }
+  }
+
+  &__cookies button {
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+
+    &::after {
+      top: auto;
     }
   }
 }

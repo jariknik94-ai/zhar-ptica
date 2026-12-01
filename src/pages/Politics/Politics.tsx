@@ -1,3 +1,5 @@
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import bookingConsent from '../../data/bookingConsent.v1.json';
 import { politicsContent } from '../../data/politics';
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from '../../components/Footer/Footer';
@@ -6,16 +8,24 @@ import SEO from "../../components/SEO/SEO";
 
 import './Politics.scss';
 
-const Politics = () => {
+const Politics = ({ showConsent = false }: { showConsent?: boolean }) => {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const title = showConsent ? bookingConsent.title : 'Политика обработки персональных данных';
+  const path = showConsent ? '/consent' : '/privacy';
+  const description = showConsent
+    ? 'Условия обработки данных заявки на обратный звонок в ателье «Жар птица».'
+    : 'Политика обработки персональных данных ателье «Жар птица». Порядок обработки, хранения и защиты персональных данных пользователей сайта.';
+
   return (
     <>
       <SEO
-        title="Политика обработки персональных данных | Жар птица"
-        description="Политика обработки персональных данных ателье «Жар птица». Порядок обработки, хранения и защиты персональных данных пользователей сайта."
-        canonical="/privacy"
+        title={`${title} | Жар птица`}
+        description={description}
+        canonical={path}
         breadcrumbs={[
           { name: "Главная", url: "/" },
-          { name: "Политика обработки персональных данных", url: "/privacy" }
+          { name: title, url: path }
         ]}
       />
       
@@ -23,12 +33,36 @@ const Politics = () => {
       
       <main className="politics">
         <div className="container">
-          <article className="politics-card">
-            <div
-              className="politics-content"
-              dangerouslySetInnerHTML={{ __html: politicsContent }}
-            />
-          </article>
+          {showConsent ? (
+            <article className="politics__card politics__consent">
+              <h1>{bookingConsent.title}</h1>
+              <p>{bookingConsent.intro}</p>
+              {bookingConsent.sections.map(({ heading, text }) => (
+                <section key={heading}>
+                  <h2>{heading}</h2>
+                  <p>{text}</p>
+                </section>
+              ))}
+              <p>{bookingConsent.confirmation}</p>
+              <div className="politics__consent-links">
+                {state?.fromBooking === true && (
+                  <Link to="/" onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                    event.preventDefault();
+                    void navigate(-1);
+                  }}>Вернуться к заявке</Link>
+                )}
+                <Link to="/privacy">Политика обработки персональных данных</Link>
+              </div>
+            </article>
+          ) : (
+            <article className="politics-card">
+              <div
+                className="politics-content"
+                dangerouslySetInnerHTML={{ __html: politicsContent }}
+              />
+            </article>
+          )}
         </div>
       </main>
 

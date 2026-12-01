@@ -1,6 +1,7 @@
 import Reveal from '../Reveal/Reveal'
 import { FaTelegramPlane, FaWhatsapp } from 'react-icons/fa'
 import MaxIcon from '../../assets/icons/max.svg?react'
+import { recordSiteEvent } from '../../data/siteStatistics'
 import './Contacts.scss'
 
 function Contacts() {
@@ -30,12 +31,13 @@ function Contacts() {
                 <span>💬 Связаться</span>
                 <div className='contacts-contact-grid'>
                   <div className='contacts-contact-column'>
-                    <a className='phone-number' href='tel:+79516125805'>
+                    <a className='phone-number' href='tel:+79516125805' onClick={() => recordSiteEvent('phoneClicks')}>
                       📞+7 (951) 612-58-05
                     </a>
                     <a
                       className='contact-link telegram-link'
                       href='https://t.me/podushkaodeilo'
+                      onClick={() => recordSiteEvent('telegramClicks')}
                       target='_blank'
                       rel='noreferrer'
                     >
@@ -47,6 +49,7 @@ function Contacts() {
                     <a
                       className='contact-link whatsapp-link'
                       href='https://wa.me/79039410157'
+                      onClick={() => recordSiteEvent('whatsappClicks')}
                       target='_blank'
                       rel='noreferrer'
                     >
@@ -55,6 +58,7 @@ function Contacts() {
                     </a>
                     <a
                       className='contact-link max-link'
+                      onClick={() => recordSiteEvent('maxClicks')}
                       href='https://max.ru/u/f9LHodD0cOJay_DlowUM4tHCaFx3YyI-lyKuGWdRcxwSVZCcRfU3zl6gcVg'
                       target='_blank'
                       rel='noreferrer'

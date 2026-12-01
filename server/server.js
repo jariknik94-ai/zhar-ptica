@@ -1,6 +1,11 @@
+import { randomUUID } from 'node:crypto'
+import { appendFile, mkdir } from 'node:fs/promises'
 import http from 'node:http'
 import https from 'node:https'
 import { loadEnvFile } from 'node:process'
+import bookingConsent from '../src/data/bookingConsent.v1.json' with { type: 'json' }
+import { createAnalyticsConsentHandler } from './analyticsConsent.js'
+import { createSiteStatistics } from './siteStatistics.js'
 
 // Загружаем переменные из server/.env.
 // Файл .env находится рядом с этим server.js.
@@ -11,6 +16,8 @@ const PORT = process.env.PORT || 3001
 const MAX_BOT_TOKEN = process.env.MAX_BOT_TOKEN
 
 const MAX_CHAT_ID = process.env.MAX_CHAT_ID
+const runtimeDirectory = new URL('./.data/', import.meta.url)
+const consentLog = new URL('booking-consents.jsonl', runtimeDirectory)
 
 if (!MAX_BOT_TOKEN || !MAX_CHAT_ID) {
   console.error(
@@ -26,6 +33,15 @@ if (!MAX_BOT_TOKEN || !MAX_CHAT_ID) {
 const maxAgent = new https.Agent({
   rejectUnauthorized: false,
 })
+
+async function recordBookingConsent(entry) {
+  await mkdir(runtimeDirectory, { recursive: true, mode: 0o700 })
+  await appendFile(consentLog, `${JSON.stringify(entry)}\n`, {
+    encoding: 'utf8',
+    mode: 0o600,
+    flush: true,
+  })
+}
 
 /**
  * Отправка сообщения в MAX.
@@ -105,7 +121,34 @@ function isValidPhone(phone) {
   return /^\+7-\(\d{3}\)-\d{3}-\d{2}-\d{2}$/.test(phone)
 }
 
+const statistics = await createSiteStatistics({
+  directory: runtimeDirectory,
+  password: process.env.SITE_STATS_PASSWORD,
+  sendJson,
+})
+const handleAnalyticsConsent = await createAnalyticsConsentHandler({ directory: runtimeDirectory, sendJson })
+
 const server = http.createServer(async (req, res) => {
+  if (req.url === '/api/analytics-consent') {
+    try {
+      await handleAnalyticsConsent(req, res)
+    } catch (error) {
+      console.error('Не удалось обработать выбор аналитики:', error.name)
+      if (!res.destroyed) sendJson(res, 503, { message: 'Журнал согласий временно недоступен' })
+    }
+    return
+  }
+
+  if (req.url?.startsWith('/api/site-statistics')) {
+    try {
+      if (await statistics.handle(req, res)) return
+    } catch (error) {
+      console.error('Ошибка запроса статистики:', error.name)
+      if (!res.destroyed) sendJson(res, 500, { message: 'Не удалось обработать запрос статистики' })
+      return
+    }
+  }
+
   /**
    * CORS / preflight.
    */
@@ -159,6 +202,9 @@ const server = http.createServer(async (req, res) => {
 
     try {
       body = JSON.parse(rawBody)
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        throw new Error('Expected an object')
+      }
     } catch {
       sendJson(res, 400, {
         success: false,
@@ -205,9 +251,29 @@ const server = http.createServer(async (req, res) => {
       return
     }
 
-    /**
-     * Формируем сообщение для MAX.
-     */
+    if (body.consent?.accepted !== true) {
+      sendJson(res, 400, {
+        success: false,
+        message: 'Необходимо согласиться на обработку персональных данных',
+      })
+      return
+    }
+
+    if (body.consent.version !== bookingConsent.version) {
+      sendJson(res, 409, {
+        success: false,
+        message: 'Обновите страницу, чтобы ознакомиться с актуальным согласием',
+      })
+      return
+    }
+
+    const bookingId = randomUUID()
+    await recordBookingConsent({
+      bookingId,
+      version: bookingConsent.version,
+      acceptedAt: new Date().toISOString(),
+    })
+
     const message = [
       '🔥 НОВАЯ ЗАЯВКА С САЙТА',
       '',
@@ -222,7 +288,10 @@ const server = http.createServer(async (req, res) => {
     /**
      * Отправляем заявку в MAX.
      */
-    const maxResponse = await sendToMax(message)
+    const maxResponse = await sendToMax(message).catch(error => {
+      statistics.record('deliveryErrors')
+      throw error
+    })
 
     /**
      * MAX должен вернуть 2xx.
@@ -231,10 +300,11 @@ const server = http.createServer(async (req, res) => {
       maxResponse.statusCode < 200 ||
       maxResponse.statusCode >= 300
     ) {
+      statistics.record('deliveryErrors')
       console.error(
         'MAX API error:',
         maxResponse.statusCode,
-        maxResponse.body,
+        bookingId,
       )
 
       sendJson(res, 502, {
@@ -245,9 +315,18 @@ const server = http.createServer(async (req, res) => {
       return
     }
 
-    console.log(
-      `Заявка успешно отправлена в MAX: ${name}, ${phone}`,
-    )
+    try {
+      const messageId = JSON.parse(maxResponse.body)?.message?.body?.mid
+      if (typeof messageId !== 'string' || !messageId) {
+        throw new Error('Missing MAX message ID')
+      }
+      await recordBookingConsent({ bookingId, messageId })
+    } catch (error) {
+      console.error(`Не удалось сохранить связь заявки с сообщением MAX: ${bookingId}`, error.name)
+    }
+
+    statistics.record('delivered')
+    console.log(`Заявка успешно отправлена в MAX: ${bookingId}`)
 
     sendJson(res, 200, {
       success: true,

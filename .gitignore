@@ -25,3 +25,6 @@ dist-ssr
 
 # Server secrets
 server/.env
+
+# Server runtime data
+/server/.data/

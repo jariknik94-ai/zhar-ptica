@@ -14,4 +14,8 @@
     <loc>https://xn--80aaasagpu3bjqh7c5d.xn--p1ai/privacy</loc>
     <priority>0.5</priority>
   </url>
+  <url>
+    <loc>https://xn--80aaasagpu3bjqh7c5d.xn--p1ai/consent</loc>
+    <priority>0.5</priority>
+  </url>
 </urlset>

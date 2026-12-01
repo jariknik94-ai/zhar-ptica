@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 
-import type { ChangeEvent, FormEvent } from 'react'
+import type { ChangeEvent, FormEvent, MouseEvent } from 'react'
 
+import bookingConsent from '../../data/bookingConsent.v1.json'
 import './BookingModal.scss'
 
 const PHONE_MASK = /^\+7-\(\d{3}\)-\d{3}-\d{2}-\d{2}$/
@@ -44,17 +46,26 @@ function isValidPhone(phone: string): boolean {
   return PHONE_MASK.test(phone)
 }
 
+export interface BookingDraft {
+  name: string
+  phone: string
+  comment: string
+  accepted: boolean
+}
+
 interface BookingModalProps {
   isOpen: boolean
   mode?: 'popup' | 'modal'
+  initialDraft?: BookingDraft
   onClose: () => void
+  onOpenConsent: (draft: BookingDraft) => void
 }
 
-function BookingModal({ isOpen, mode = 'popup', onClose }: BookingModalProps) {
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [comment, setComment] = useState('')
-  const [isPersonalDataAccepted, setIsPersonalDataAccepted] = useState(false)
+function BookingModal({ isOpen, mode = 'popup', initialDraft, onClose, onOpenConsent }: BookingModalProps) {
+  const [name, setName] = useState(initialDraft?.name ?? '')
+  const [phone, setPhone] = useState(initialDraft?.phone ?? '')
+  const [comment, setComment] = useState(initialDraft?.comment ?? '')
+  const [isPersonalDataAccepted, setIsPersonalDataAccepted] = useState(initialDraft?.accepted ?? false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [error, setError] = useState('')
@@ -107,6 +118,16 @@ function BookingModal({ isOpen, mode = 'popup', onClose }: BookingModalProps) {
     if (error) setError('')
   }
 
+  const handleOpenConsent = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (isSubmitting) {
+      event.preventDefault()
+      return
+    }
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+
+    onOpenConsent({ name, phone, comment, accepted: isPersonalDataAccepted })
+  }
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
@@ -150,6 +171,7 @@ function BookingModal({ isOpen, mode = 'popup', onClose }: BookingModalProps) {
           name: trimmedName,
           phone: trimmedPhone,
           comment: trimmedComment,
+          consent: { accepted: isPersonalDataAccepted, version: bookingConsent.version },
         }),
       })
 
@@ -221,7 +243,7 @@ function BookingModal({ isOpen, mode = 'popup', onClose }: BookingModalProps) {
 
       {!isSuccess && (
         <form
-          className='booking-popup__form'
+          className='booking-popup__form ym-hide-content'
           onSubmit={handleSubmit}
           noValidate
         >
@@ -276,15 +298,14 @@ function BookingModal({ isOpen, mode = 'popup', onClose }: BookingModalProps) {
             />
 
             <span className='booking-popup__consent-text'>
-              Я согласен (-на) на обработку{' '}
-              <a
-                href='/privacy'
-                target='_blank'
-                rel='noopener noreferrer'
-                onClick={(e) => e.stopPropagation()}
+              Даю{' '}
+              <Link
+                to='/consent'
+                state={{ fromBooking: true }}
+                onClick={handleOpenConsent}
               >
-                персональных данных
-              </a>
+                согласие на обработку персональных данных
+              </Link>
             </span>
           </label>
 

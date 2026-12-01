@@ -87,6 +87,11 @@
   }
 
   /* TEXT */
+  &__details {
+    flex: 1;
+    min-width: 0;
+  }
+
   &__text {
     position: relative;
     flex: 1;
@@ -100,6 +105,12 @@
       font-size: 13px;
       line-height: 1.45;
     }
+  }
+
+  &__receipt {
+    margin-top: 6px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
   }
 
   /* LINK */
@@ -146,6 +157,11 @@
 
     &:hover {
       transform: translateY(-1px);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: wait;
     }
 
     /* ACCEPT */

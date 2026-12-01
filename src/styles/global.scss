@@ -70,7 +70,8 @@
 /* DESIGN SYSTEM — DARK THEME                                */
 /* ========================================================= */
 
-:root {
+:root,
+[data-theme='dark'] {
   --bg: #07111f;
   --bg-secondary: #0c1727;
 

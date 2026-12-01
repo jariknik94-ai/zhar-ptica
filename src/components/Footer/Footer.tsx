@@ -1,11 +1,13 @@
+import type { Ref } from 'react'
 import { Link } from 'react-router-dom'
+import { openAnalyticsSettings } from '../../data/analyticsConsent'
 import './Footer.scss'
 
-function Footer() {
+function Footer({ ref }: { ref?: Ref<HTMLElement> }) {
   const currentYear = new Date().getFullYear()
 
   return (
-    <footer className="footer">
+    <footer className="footer" ref={ref}>
       <div className="container footer__inner">
 
         <div className="footer__brand">
@@ -19,13 +21,17 @@ function Footer() {
           <span>© 2011–{currentYear} Все права защищены</span>
         </div>
 
-        <p className="footer__cookies">
-          Продолжая использовать наш сайт, вы даете согласие на обработку файлов cookies и других
-          пользовательских данных, <br />в соответствии с{' '}
+        <div className="footer__cookies">
           <Link to="/privacy">
-            политикой обработки персональных данных
-          </Link>.
-        </p>
+            Политика обработки персональных данных
+          </Link>
+          <button
+            type="button"
+            onClick={(event) => window.dispatchEvent(new CustomEvent(openAnalyticsSettings, { detail: event.currentTarget }))}
+          >
+            Настройки аналитики
+          </button>
+        </div>
 
       </div>
     </footer>
