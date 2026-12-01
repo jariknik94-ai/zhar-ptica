@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { appendFile, mkdir } from 'node:fs/promises'
 import http from 'node:http'
-import https from 'node:https'
 import { loadEnvFile } from 'node:process'
 import bookingConsent from '../src/data/bookingConsent.v1.json' with { type: 'json' }
 import { createAnalyticsConsentHandler } from './analyticsConsent.js'
+import { createMaxClient } from './maxClient.js'
+import { createMaxRetention } from './maxRetention.js'
 import { createSiteStatistics } from './siteStatistics.js'
 
 // Загружаем переменные из server/.env.
@@ -26,13 +27,22 @@ if (!MAX_BOT_TOKEN || !MAX_CHAT_ID) {
   process.exit(1)
 }
 
-// HTTPS Agent для MAX API.
-// Используется для работы в окружении Windows,
-// где Kaspersky может перехватывать HTTPS-соединение
-// и подменять сертификат MAX собственным сертификатом.
-const maxAgent = new https.Agent({
-  rejectUnauthorized: false,
+const max = createMaxClient({
+  token: MAX_BOT_TOKEN,
+  chatId: MAX_CHAT_ID,
+  certificateFile: process.env.MAX_CA_CERT_FILE,
 })
+const maxRetention = process.env.MAX_DELETE_AFTER_30_DAYS === 'true'
+  ? await createMaxRetention({ directory: runtimeDirectory, deleteMessage: max.deleteMessage })
+  : null
+
+if (maxRetention) {
+  const sweep = () => {
+    void maxRetention.processDue().catch(error => console.error('MAX: не удалось проверить очередь удаления', error.message))
+  }
+  setInterval(sweep, 60_000).unref()
+  sweep()
+}
 
 async function recordBookingConsent(entry) {
   await mkdir(runtimeDirectory, { recursive: true, mode: 0o700 })
@@ -40,62 +50,6 @@ async function recordBookingConsent(entry) {
     encoding: 'utf8',
     mode: 0o600,
     flush: true,
-  })
-}
-
-/**
- * Отправка сообщения в MAX.
- */
-function sendToMax(message) {
-  return new Promise((resolve, reject) => {
-    const payload = JSON.stringify({
-      text: message,
-    })
-
-    const request = https.request(
-      {
-        hostname: 'platform-api2.max.ru',
-        port: 443,
-        path: `/messages?chat_id=${encodeURIComponent(
-          MAX_CHAT_ID,
-        )}`,
-        method: 'POST',
-        headers: {
-          Authorization: MAX_BOT_TOKEN,
-          'Content-Type': 'application/json',
-          'Content-Length': Buffer.byteLength(payload),
-        },
-        agent: maxAgent,
-        timeout: 15000,
-      },
-      (response) => {
-        const chunks = []
-
-        response.on('data', (chunk) => {
-          chunks.push(chunk)
-        })
-
-        response.on('end', () => {
-          const body = Buffer.concat(chunks).toString('utf-8')
-
-          resolve({
-            statusCode: response.statusCode,
-            body,
-          })
-        })
-      },
-    )
-
-    request.on('timeout', () => {
-      request.destroy(
-        new Error('Таймаут соединения с MAX API'),
-      )
-    })
-
-    request.on('error', reject)
-
-    request.write(payload)
-    request.end()
   })
 }
 
@@ -288,7 +242,7 @@ const server = http.createServer(async (req, res) => {
     /**
      * Отправляем заявку в MAX.
      */
-    const maxResponse = await sendToMax(message).catch(error => {
+    const maxResponse = await max.sendMessage(message).catch(error => {
       statistics.record('deliveryErrors')
       throw error
     })
@@ -316,13 +270,19 @@ const server = http.createServer(async (req, res) => {
     }
 
     try {
-      const messageId = JSON.parse(maxResponse.body)?.message?.body?.mid
+      const sentMessage = JSON.parse(maxResponse.body)?.message
+      const messageId = sentMessage?.body?.mid
       if (typeof messageId !== 'string' || !messageId) {
         throw new Error('Missing MAX message ID')
       }
+      try {
+        maxRetention?.schedule(messageId, sentMessage.timestamp)
+      } catch (error) {
+        console.error(`Не удалось запланировать удаление заявки: ${bookingId}`, error.name)
+      }
       await recordBookingConsent({ bookingId, messageId })
     } catch (error) {
-      console.error(`Не удалось сохранить связь заявки с сообщением MAX: ${bookingId}`, error.name)
+      console.error(`Не удалось сохранить данные о сообщении MAX: ${bookingId}`, error.name)
     }
 
     statistics.record('delivered')
