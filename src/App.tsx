@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import Home from './pages/Home/Home.tsx'
 import ScrollToTop from './components/ScrollToTop/ScrollToTop'
@@ -8,6 +8,12 @@ import NotFound from './pages/NotFound/NotFound'
 const PricePage = lazy(() => import('./pages/PricePage/PricePage.tsx'))
 const Politics = lazy(() => import('./pages/Politics/Politics'))
 const CookiePopup = lazy(() => import('./components/CookiePopup/CookiePopup'))
+
+function LegacyPoliticsRedirect() {
+  const { search, hash } = useLocation()
+
+  return <Navigate to={{ pathname: '/privacy', search, hash }} replace />
+}
 
 function AppContent() {
   useEffect(() => {
@@ -25,7 +31,8 @@ function AppContent() {
         <Routes>
           <Route path='/' element={<Home />} />
           <Route path='/price' element={<PricePage />} />
-          <Route path='/politics' element={<Politics />} />
+          <Route path='/privacy' element={<Politics />} />
+          <Route path='/politics' element={<LegacyPoliticsRedirect />} />
           <Route path='*' element={<NotFound />} />
         </Routes>
 

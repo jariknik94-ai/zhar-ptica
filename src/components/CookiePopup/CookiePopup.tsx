@@ -21,7 +21,7 @@ function CookiePopup() {
       <div className="cookie__card">
         <p className="cookie__text">
           ИП Никуличева Марина Викторовна использует файлы cookie и сервис веб-аналитики Яндекс Метрика для улучшения работы сайта. Вы можете запретить сохранение cookies в настройках своего браузера. Оставаясь на сайте, вы соглашаетесь с нашей{' '}
-          <Link to="/politics" className="cookie__link">
+          <Link to="/privacy" className="cookie__link">
             политикой обработки персональных данных
           </Link>.
         </p>

@@ -48,7 +48,7 @@ jobs:
               "urlList": [
                 "https://xn--80aaasagpu3bjqh7c5d.xn--p1ai/",
                 "https://xn--80aaasagpu3bjqh7c5d.xn--p1ai/price",
-                "https://xn--80aaasagpu3bjqh7c5d.xn--p1ai/politics"
+                "https://xn--80aaasagpu3bjqh7c5d.xn--p1ai/privacy"
               ]
             }
             EOF

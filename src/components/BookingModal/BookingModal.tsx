@@ -278,7 +278,7 @@ function BookingModal({ isOpen, mode = 'popup', onClose }: BookingModalProps) {
             <span className='booking-popup__consent-text'>
               Я согласен (-на) на обработку{' '}
               <a
-                href='/politics'
+                href='/privacy'
                 target='_blank'
                 rel='noopener noreferrer'
                 onClick={(e) => e.stopPropagation()}

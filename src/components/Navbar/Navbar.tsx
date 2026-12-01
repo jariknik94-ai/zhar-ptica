@@ -192,7 +192,7 @@ function Navbar({ type = 'main' }: { type?: NavbarType }) {
             <nav className={`nav ${menuOpen ? 'open' : ''}`}>
               <Link to="/" onClick={() => setMenuOpen(false)}>Главная</Link>
               <Link to="/price" onClick={() => setMenuOpen(false)}>Прайс</Link>
-              <Link to="/politics" className="active-link" aria-current="page" onClick={() => setMenuOpen(false)}>Политика</Link>
+              <Link to="/privacy" className="active-link" aria-current="page" onClick={() => setMenuOpen(false)}>Политика</Link>
             </nav>
           )}
 
