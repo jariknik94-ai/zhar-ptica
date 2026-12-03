@@ -1,10 +1,16 @@
 {
-  "homeViews": "Просмотры главной",
-  "priceViews": "Просмотры прайса",
-  "manualOpens": "Открытия формы по кнопке",
-  "automaticOpens": "Автоматические открытия формы",
-  "phoneClicks": "Телефон",
-  "maxClicks": "MAX",
-  "telegramClicks": "Telegram",
-  "whatsappClicks": "WhatsApp"
+  "pages": {
+    "homeViews": { "path": "/", "title": "Главная" },
+    "priceViews": { "path": "/price", "title": "Прайс" },
+    "privacyViews": { "path": "/privacy", "title": "Политика конфиденциальности" },
+    "consentViews": { "path": "/consent", "title": "Согласие на обработку данных" }
+  },
+  "actions": {
+    "manualOpens": "Открытия формы по кнопке",
+    "automaticOpens": "Автоматические открытия формы",
+    "phoneClicks": "Телефон",
+    "maxClicks": "MAX",
+    "telegramClicks": "Telegram",
+    "whatsappClicks": "WhatsApp"
+  }
 }

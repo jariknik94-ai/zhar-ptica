@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { FiLock } from 'react-icons/fi'
 import SEO from '../../components/SEO/SEO'
 import events from '../../data/siteStatisticsEvents.json'
-import type { StatisticsReport, StatisticsSelection } from '../../data/siteStatistics'
+import { pageViewMetrics } from '../../data/siteStatistics'
+import type { PageViewCounts, PageViewMetric, StatisticsReport, StatisticsSelection } from '../../data/siteStatistics'
 import './StatisticsPage.scss'
 
 const periods = [
@@ -14,7 +15,12 @@ const periods = [
   { value: 'year', label: 'Год' },
 ] as const
 const channels = ['phoneClicks', 'maxClicks', 'telegramClicks', 'whatsappClicks'] as const
+const pageOptions = [
+  { metric: 'all' as const, title: 'Все страницы', path: '' },
+  ...pageViewMetrics.map(metric => ({ metric, ...events.pages[metric] })),
+]
 const numbers = new Intl.NumberFormat('ru-RU')
+const axisNumbers = new Intl.NumberFormat('ru-RU', { notation: 'compact' })
 const longDates = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const shortDates = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
 const shortMonths = new Intl.DateTimeFormat('ru-RU', { month: '2-digit', year: '2-digit', timeZone: 'UTC' })
@@ -23,10 +29,90 @@ function dateValue(value: string) {
   return new Date(`${value}T00:00:00Z`)
 }
 
+function chartGrouping({ unit, monthStep }: StatisticsReport['chart']) {
+  if (unit === 'day') return 'По дням'
+  if (unit === 'week') return 'По неделям'
+  return monthStep > 1 ? `Интервалы по ${monthStep} мес.` : 'По месяцам'
+}
+
+function sumPageViews(counts: PageViewCounts) {
+  return pageViewMetrics.reduce((sum, metric) => sum + counts[metric], 0)
+}
+
+function PageViews({ report }: { report: StatisticsReport }) {
+  const [page, setPage] = useState<PageViewMetric | 'all'>('all')
+  const [selected, setSelected] = useState<{ range: string; index: number } | null>(null)
+  const { buckets, unit } = report.chart
+  const range = `${report.from}/${report.to}`
+  const activeIndex = selected?.range === range ? selected.index : buckets.length - 1
+  const title = page === 'all' ? 'Все страницы' : events.pages[page].title
+  const formatter = unit === 'month' ? shortMonths : shortDates
+  const bars = buckets.map(({ from, to, pageViews }) => {
+    const start = dateValue(from)
+    const end = dateValue(to)
+    const count = pageViews ? (page === 'all' ? sumPageViews(pageViews) : pageViews[page]) : 0
+    return { from, label: formatter.format(start), detail: longDates.formatRange(start, end), count }
+  })
+
+  const peak = Math.max(...bars.map(bar => bar.count), 1)
+  const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, peak / 4)))
+  const step = Math.ceil(peak / (4 * magnitude)) * magnitude
+  const active = bars[activeIndex]
+
+  return (
+    <section className='statistics-panel statistics-views' aria-labelledby='statistics-views-heading'>
+      <h2 id='statistics-views-heading'>Просмотры страниц</h2>
+      <div className='statistics-views__layout'>
+        <div className='statistics-views__pages' role='group' aria-label='Страница для графика'>
+          {pageOptions.map(({ metric, title, path }) => (
+            <button key={metric} type='button' aria-pressed={page === metric} aria-controls='statistics-views-graph' onClick={() => setPage(metric)}>
+              <span>{title}{path && <small>{path}</small>}</span>
+              <strong>{numbers.format(metric === 'all' ? sumPageViews(report.totals) : report.totals[metric])}</strong>
+            </button>
+          ))}
+        </div>
+        <figure id='statistics-views-graph' aria-labelledby='statistics-views-title'>
+          <figcaption className='statistics-panel-heading'>
+            <h3 id='statistics-views-title'>{title}</h3>
+            <span>{report.from === report.to ? 'За день' : chartGrouping(report.chart)}</span>
+          </figcaption>
+          <div className='statistics-views__chart'>
+            <div className='statistics-views__axis' aria-hidden='true'>
+              {[4, 3, 2, 1, 0].map(tick => <span key={tick}>{axisNumbers.format(step * tick)}</span>)}
+            </div>
+            <div className='statistics-views__columns'>
+              {bars.map(({ from, label, detail, count }, index) => (
+                <button
+                  type='button'
+                  key={from}
+                  aria-label={`${detail} · Просмотры ${numbers.format(count)}`}
+                  aria-pressed={activeIndex === index}
+                  onClick={() => setSelected({ range, index })}
+                >
+                  <span className='statistics-views__plot' aria-hidden='true'>
+                    <span className='statistics-views__bar' style={{ height: `${100 * count / (4 * step)}%` }} />
+                  </span>
+                  <span
+                    className='statistics-views__tick'
+                    data-minor={bars.length > 5 && index % 2 !== 0 && index < bars.length - 1}
+                    aria-hidden='true'
+                  >{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className='statistics-views__point' aria-live='polite'>
+            {active.detail} · Просмотры {numbers.format(active.count)}
+          </p>
+        </figure>
+      </div>
+    </section>
+  )
+}
+
 function DeliveryChart({ report }: { report: StatisticsReport }) {
   const isDay = report.from === report.to
-  const { unit, monthStep, buckets } = report.chart
-  const grouping = unit === 'day' ? 'По дням' : unit === 'week' ? 'По неделям' : 'По месяцам'
+  const { unit, buckets } = report.chart
   const formatter = unit === 'month' ? shortMonths : shortDates
   const bars = isDay ? [
     { label: 'Доставлены', detail: 'Доставлены', count: report.totals.delivered },
@@ -49,7 +135,7 @@ function DeliveryChart({ report }: { report: StatisticsReport }) {
     <figure className='statistics-chart' aria-labelledby='statistics-delivery'>
       <figcaption className='statistics-panel-heading'>
         <h2 id='statistics-delivery'>{isDay ? 'Доставка заявок' : 'Доставленные заявки'}</h2>
-        {!isDay && <span>{unit === 'month' && monthStep > 1 ? `Интервалы по ${monthStep} мес.` : grouping}</span>}
+        {!isDay && <span>{chartGrouping(report.chart)}</span>}
       </figcaption>
       <ul className='statistics-chart__columns'>
         {bars.map(({ label, detail, count }) => (
@@ -150,6 +236,7 @@ function StatisticsPage() {
 
   const totals = data?.report.totals
   const contacts = totals ? channels.reduce((sum, channel) => sum + totals[channel], 0) : 0
+  const hasPageViews = data?.report.chart.buckets.every(bucket => bucket.pageViews)
 
   return (
     <main className='statistics-page' data-theme='dark'>
@@ -215,10 +302,19 @@ function StatisticsPage() {
 
             <dl className='statistics-totals' aria-label='Итоги за период' aria-live='polite'>
               <div className='statistics-panel'>
-                <dt>Просмотры прайса</dt>
-                <dd>{numbers.format(totals.priceViews)}</dd>
-                <dt className='statistics-totals__secondary'>Главная</dt>
-                <dd className='statistics-totals__secondary'>{numbers.format(totals.homeViews)}</dd>
+                {hasPageViews ? (
+                  <>
+                    <dt>Просмотры страниц</dt>
+                    <dd>{numbers.format(sumPageViews(totals))}</dd>
+                  </>
+                ) : (
+                  <>
+                    <dt>Просмотры прайса</dt>
+                    <dd>{numbers.format(totals.priceViews)}</dd>
+                    <dt className='statistics-totals__secondary'>Главная</dt>
+                    <dd className='statistics-totals__secondary'>{numbers.format(totals.homeViews)}</dd>
+                  </>
+                )}
               </div>
               <div className='statistics-panel'>
                 <dt>Нажатия на контакты</dt>
@@ -231,6 +327,8 @@ function StatisticsPage() {
                 <dd className='statistics-totals__secondary'>{numbers.format(totals.deliveryErrors)}</dd>
               </div>
             </dl>
+
+            {hasPageViews && <PageViews report={data.report} />}
 
             <div className='statistics-details'>
               <section className='statistics-panel'>
@@ -252,7 +350,7 @@ function StatisticsPage() {
                 <dl className='statistics-channels'>
                   {channels.map(channel => (
                     <div key={channel}>
-                      <dt>{events[channel]}</dt>
+                      <dt>{events.actions[channel]}</dt>
                       <dd>{numbers.format(totals[channel])}</dd>
                       <dd className='statistics-channels__track' aria-hidden='true'>
                         <span style={{ width: `${contacts ? 100 * totals[channel] / contacts : 0}%` }} />

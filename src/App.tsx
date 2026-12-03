@@ -4,7 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import Home from './pages/Home/Home.tsx'
 import ScrollToTop from './components/ScrollToTop/ScrollToTop'
 import NotFound from './pages/NotFound/NotFound'
-import { recordSiteEvent } from './data/siteStatistics'
+import { recordPageView } from './data/siteStatistics'
 
 const PricePage = lazy(() => import('./pages/PricePage/PricePage.tsx'))
 const Politics = lazy(() => import('./pages/Politics/Politics'))
@@ -26,8 +26,7 @@ function AppContent() {
     if (lastPage.current === page) return
     lastPage.current = page
 
-    if (page === '/') recordSiteEvent('homeViews')
-    if (page === '/price') recordSiteEvent('priceViews')
+    recordPageView(page)
   }, [page])
 
   useEffect(() => {

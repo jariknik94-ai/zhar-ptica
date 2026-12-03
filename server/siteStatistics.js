@@ -1,8 +1,10 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import publicEvents from '../src/data/siteStatisticsEvents.json' with { type: 'json' }
+import events from '../src/data/siteStatisticsEvents.json' with { type: 'json' }
 import { openRuntimeDatabase } from './runtimeDatabase.js'
 
+const publicEvents = { ...events.pages, ...events.actions }
 const metrics = [...Object.keys(publicEvents), 'delivered', 'deliveryErrors']
+const chartMetrics = ['delivered', ...Object.keys(events.pages)]
 const periods = { day: 1, week: 7, month: 30, year: 365 }
 const moscowDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow', dateStyle: 'short' })
 const dayMs = 86_400_000
@@ -63,9 +65,14 @@ async function openCounters(directory) {
   const totalsBetween = database.prepare(`
     SELECT metric, SUM(total) AS total FROM daily_counters WHERE day BETWEEN ? AND ? GROUP BY metric
   `)
-  const deliveriesBetween = database.prepare(`
-    SELECT COALESCE(SUM(total), 0) AS total FROM daily_counters WHERE metric = 'delivered' AND day BETWEEN ? AND ?
-  `)
+
+  function readCounts(start, end, expectedMetrics) {
+    const counts = Object.fromEntries(expectedMetrics.map(metric => [metric, 0]))
+    for (const { metric, total } of totalsBetween.all(start, end)) {
+      if (Object.hasOwn(counts, metric)) counts[metric] = total
+    }
+    return counts
+  }
 
   return {
     record(metric) {
@@ -74,27 +81,22 @@ async function openCounters(directory) {
     report(from, to, today) {
       const start = dateKey(from)
       const end = dateKey(to)
-      const totals = Object.fromEntries(metrics.map(metric => [metric, 0]))
       const { unit, monthStep, buckets } = chartIntervals(from, to)
 
       database.exec('BEGIN')
       try {
-        for (const { metric, total } of totalsBetween.all(start, end)) {
-          if (Object.hasOwn(totals, metric)) totals[metric] = total
-        }
-
         return {
           from: start,
           to: end,
           today: dateKey(today),
-          totals,
+          totals: readCounts(start, end, metrics),
           chart: {
             unit,
             monthStep,
-            buckets: buckets.map(bucket => ({
-              ...bucket,
-              delivered: deliveriesBetween.get(bucket.from, bucket.to).total,
-            })),
+            buckets: buckets.map(bucket => {
+              const { delivered, ...pageViews } = readCounts(bucket.from, bucket.to, chartMetrics)
+              return { ...bucket, delivered, pageViews }
+            }),
           },
         }
       } finally {
