@@ -63,6 +63,24 @@ npm run build     # Проверка TypeScript и сборка в dist/
 npm run preview   # Локальный просмотр сборки
 ```
 
+### Готовый HTML для главной и прайса
+
+`npm run build` формирует `dist/_prerender/home.html` и `dist/_prerender/price.html` из тех же React-компонентов, которые использует сайт. Обычная клиентская сборка и поведение сайта не меняются. Для проверки запустите `npm run preview` и откройте `/` и `/price`. В исходном ответе у обеих страниц должны быть свои `title`, `canonical` и текст внутри `#root`.
+
+При согласованной публикации добавьте в **HTTPS-блок Nginx** эти точные правила, заменив одноимённые `location`, если они уже есть. Общий fallback на `/index.html`, маршруты API и остальные правила оставьте без изменений. После сборки и `nginx -t` проверьте ответы для `/` и `/price` по их обычным адресам.
+
+```nginx
+location = / {
+    try_files /_prerender/home.html /index.html;
+}
+location = /price {
+    try_files /_prerender/price.html /index.html;
+}
+location ^~ /_prerender/ {
+    internal;
+}
+```
+
 ## 📦 Развёртывание на VPS
 
 Публикация изменений в `main` запускает [GitHub Actions](.github/workflows/deploy-vps.yml). Сценарий обновляет проект в `/var/www/zhar-ptica`, устанавливает зависимости, собирает `dist/` и отправляет адреса страниц в IndexNow. После изменения серверного кода или `server/.env` отдельно перезапустите процесс Node.js.

@@ -11,6 +11,7 @@ function Navbar({ type = 'main' }: { type?: NavbarType }) {
 
   // THEME
   const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window === 'undefined') return 'dark'
     const savedTheme = localStorage.getItem('theme')
     return savedTheme === 'light' ? 'light' : 'dark'
   })

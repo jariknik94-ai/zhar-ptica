@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { Helmet } from "react-helmet-async";
 
 const SITE_URL = "https://xn--80aaasagpu3bjqh7c5d.xn--p1ai";
@@ -23,6 +24,10 @@ export default function SEO({
   robots = "index,follow",
   breadcrumbs = [],
 }: SEOProps) {
+  useLayoutEffect(() => {
+    document.head.querySelectorAll('[data-prerendered-head]').forEach((tag) => tag.remove());
+  }, []);
+
   const canonicalUrl = `${SITE_URL}${canonical}`;
 
   const websiteSchema = {
