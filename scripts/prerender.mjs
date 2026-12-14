@@ -69,10 +69,13 @@ try {
     const titles = head.match(/<title(?=[\s>])/g) ?? []
     const canonicals = head.match(/<link[^>]*\brel="canonical"[^>]*>/g) ?? []
     const href = canonicals[0]?.match(/\bhref="([^"]+)"/)?.[1]
-    const validMetadata = path === '/404'
-      ? canonicals.length === 0 && /<meta name="robots" content="noindex,follow"/.test(head)
+    const robots = [...head.matchAll(/<meta name="robots" content="([^"]+)"/g)]
+    const expectedRobots = path === '/privacy' || path === '/404' ? 'noindex,follow' : 'index,follow'
+    const validRobots = robots.length === 1 && robots[0][1] === expectedRobots
+    const validCanonical = path === '/404'
+      ? canonicals.length === 0
       : canonicals.length === 1 && href && new URL(href).pathname === path
-    if (titles.length !== 1 || !validMetadata || !/<h1\b/.test(body)) {
+    if (titles.length !== 1 || !validCanonical || !validRobots || !/<h1\b/.test(body)) {
       throw new Error(`Expected one title, route-specific metadata and an H1 in ${path}`)
     }
     // The client replaces only the page metadata, not asset hints or styles.

@@ -23,6 +23,7 @@ const Politics = ({ showConsent = false }: { showConsent?: boolean }) => {
         title={`${title} | Жар птица`}
         description={description}
         canonical={path}
+        robots={showConsent ? 'index,follow' : 'noindex,follow'}
         breadcrumbs={[
           { name: "Главная", url: "/" },
           { name: title, url: path }
