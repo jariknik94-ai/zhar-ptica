@@ -12,7 +12,7 @@ type Breadcrumb = {
 interface SEOProps {
   title: string;
   description: string;
-  canonical: string;
+  canonical?: string;
   robots?: string;
   breadcrumbs?: Breadcrumb[];
 }
@@ -28,7 +28,7 @@ export default function SEO({
     document.head.querySelectorAll('[data-prerendered-head], title[data-fallback-title]').forEach((tag) => tag.remove());
   }, []);
 
-  const canonicalUrl = `${SITE_URL}${canonical}`;
+  const canonicalUrl = canonical ? `${SITE_URL}${canonical}` : null;
 
   const websiteSchema = {
     "@context": "https://schema.org",
@@ -59,7 +59,7 @@ export default function SEO({
       <meta name="description" content={description} />
       <meta name="robots" content={robots} />
 
-      <link rel="canonical" href={canonicalUrl} />
+      {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
       {/* Open Graph */}
       <meta property="og:type" content="website" />
@@ -67,7 +67,7 @@ export default function SEO({
       <meta property="og:locale" content="ru_RU" />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
-      <meta property="og:url" content={canonicalUrl} />
+      {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
       <meta property="og:image" content={IMAGE} />
       <meta property="og:image:alt" content="Ателье «Жар птица»" />
 

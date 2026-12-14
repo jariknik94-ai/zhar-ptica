@@ -4,12 +4,14 @@ import { HelmetProvider } from 'react-helmet-async'
 import Home from './pages/Home/Home'
 import PricePage from './pages/PricePage/PricePage'
 import Politics from './pages/Politics/Politics'
+import NotFound from './pages/NotFound/NotFound'
 
 const pages = {
   '/': <Home />,
   '/price': <PricePage />,
   '/privacy': <Politics />,
   '/consent': <Politics showConsent />,
+  '/404': <NotFound />,
 }
 
 // Render the same components as the client, without running effects, tracking or forms.

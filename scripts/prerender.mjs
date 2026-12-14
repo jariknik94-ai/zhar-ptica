@@ -13,6 +13,7 @@ const asyncStyles = {
   '/price': ['src/pages/PricePage/PricePage.tsx'],
   '/privacy': [politicsEntry],
   '/consent': [politicsEntry],
+  '/404': [], // The error page's stylesheet is already in the client entry.
 }
 
 function stylesFor(path) {
@@ -68,8 +69,11 @@ try {
     const titles = head.match(/<title(?=[\s>])/g) ?? []
     const canonicals = head.match(/<link[^>]*\brel="canonical"[^>]*>/g) ?? []
     const href = canonicals[0]?.match(/\bhref="([^"]+)"/)?.[1]
-    if (titles.length !== 1 || canonicals.length !== 1 || !href || new URL(href).pathname !== path || !/<h1\b/.test(body)) {
-      throw new Error(`Expected one title, one canonical for the current route, and an H1 in ${path}`)
+    const validMetadata = path === '/404'
+      ? canonicals.length === 0 && /<meta name="robots" content="noindex,follow"/.test(head)
+      : canonicals.length === 1 && href && new URL(href).pathname === path
+    if (titles.length !== 1 || !validMetadata || !/<h1\b/.test(body)) {
+      throw new Error(`Expected one title, route-specific metadata and an H1 in ${path}`)
     }
     // The client replaces only the page metadata, not asset hints or styles.
     const managedHead = head.replace(

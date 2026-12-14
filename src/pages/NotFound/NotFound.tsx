@@ -1,11 +1,17 @@
 import { Link } from 'react-router-dom'
 import { FiArrowLeft, FiHome } from 'react-icons/fi'
 import { motion } from 'framer-motion'
+import SEO from '../../components/SEO/SEO'
 import './NotFound.scss'
 
 function NotFound() {
   return (
     <main className="not-found">
+      <SEO
+        title="Страница не найдена | Жар птица"
+        description="Запрошенная страница сайта ателье «Жар птица» не найдена."
+        robots="noindex,follow"
+      />
       <div className="not-found__glow not-found__glow--one" />
       <div className="not-found__glow not-found__glow--two" />
 
