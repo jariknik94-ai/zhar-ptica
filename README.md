@@ -63,11 +63,11 @@ npm run build     # Проверка TypeScript и сборка в dist/
 npm run preview   # Локальный просмотр сборки
 ```
 
-### Готовый HTML для главной и прайса
+### Готовый HTML публичных страниц
 
-`npm run build` формирует `dist/_prerender/home.html` и `dist/_prerender/price.html` из тех же React-компонентов, которые использует сайт. Обычная клиентская сборка и поведение сайта не меняются. Для проверки запустите `npm run preview` и откройте `/` и `/price`. В исходном ответе у обеих страниц должны быть свои `title`, `canonical` и текст внутри `#root`.
+`npm run build` формирует готовый HTML для `/`, `/price`, `/privacy` и `/consent` в `dist/_prerender/`. Для проверки запустите `npm run preview` и откройте эти адреса. В исходном ответе каждой страницы должны быть один `title`, один `canonical` с адресом страницы и текст внутри `#root`. После переходов между страницами заголовок и canonical должны соответствовать открытому адресу.
 
-При согласованной публикации добавьте в **HTTPS-блок Nginx** эти точные правила, заменив одноимённые `location`, если они уже есть. Общий fallback на `/index.html`, маршруты API и остальные правила оставьте без изменений. После сборки и `nginx -t` проверьте ответы для `/` и `/price` по их обычным адресам.
+При публикации добавьте в **HTTPS-блок Nginx** эти точные правила, заменив одноимённые `location`, если они уже есть. Общий fallback на `/index.html` и маршруты API оставьте в их текущих блоках. После сборки и `nginx -t` проверьте ответы для всех четырёх страниц по их обычным адресам.
 
 ```nginx
 location = / {
@@ -75,6 +75,12 @@ location = / {
 }
 location = /price {
     try_files /_prerender/price.html /index.html;
+}
+location = /privacy {
+    try_files /_prerender/privacy.html /index.html;
+}
+location = /consent {
+    try_files /_prerender/consent.html /index.html;
 }
 location ^~ /_prerender/ {
     internal;

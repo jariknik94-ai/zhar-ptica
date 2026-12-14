@@ -28,6 +28,3 @@ server/.env
 
 # Server runtime data
 /server/.data/
-
-# Temporary server bundle for HTML generation
-.prerender-*/

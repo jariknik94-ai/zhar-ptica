@@ -5,11 +5,14 @@ import { build } from 'vite'
 
 const template = await readFile('dist/index.html', 'utf8')
 const manifest = JSON.parse(await readFile('dist/.vite/manifest.json', 'utf8'))
+const politicsEntry = 'src/pages/Politics/Politics.tsx'
 const asyncStyles = {
   '/': ['Services', 'Advantages', 'Reviews', 'Process', 'BeforeAfter'].map(
     (name) => `src/components/${name}/${name}.tsx`,
   ),
   '/price': ['src/pages/PricePage/PricePage.tsx'],
+  '/privacy': [politicsEntry],
+  '/consent': [politicsEntry],
 }
 
 function stylesFor(path) {
@@ -40,7 +43,9 @@ const mount = '<div id="root"></div>'
 if (!template.includes(mount)) throw new Error('Missing React mount in built index.html')
 
 // Keep the server entry outside dist. It is a build tool, not a public asset.
-const temp = await mkdtemp(join(process.cwd(), '.prerender-'))
+const temporaryBuildRoot = join(process.cwd(), 'dist-ssr')
+await mkdir(temporaryBuildRoot, { recursive: true })
+const temp = await mkdtemp(join(temporaryBuildRoot, 'prerender-'))
 try {
   await build({
     build: {
@@ -53,14 +58,18 @@ try {
   })
   const { renderPage } = await import(pathToFileURL(join(temp, 'render.mjs')).href)
   await mkdir('dist/_prerender', { recursive: true })
-  for (const [path, name] of [['/', 'home'], ['/price', 'price']]) {
+  for (const path of Object.keys(asyncStyles)) {
+    const name = path.slice(1) || 'home'
     const rendered = await renderPage(path)
     const start = rendered.indexOf('<div data-prerendered=""')
     if (start < 0) throw new Error(`Missing prerendered content for ${path}`)
     const head = rendered.slice(0, start)
     const body = rendered.slice(start)
-    if (!/<title>/.test(head) || !/<link[^>]*rel="canonical"/.test(head) || !/<h1\b/.test(body)) {
-      throw new Error(`Expected title, canonical and H1 in ${path}`)
+    const titles = head.match(/<title(?=[\s>])/g) ?? []
+    const canonicals = head.match(/<link[^>]*\brel="canonical"[^>]*>/g) ?? []
+    const href = canonicals[0]?.match(/\bhref="([^"]+)"/)?.[1]
+    if (titles.length !== 1 || canonicals.length !== 1 || !href || new URL(href).pathname !== path || !/<h1\b/.test(body)) {
+      throw new Error(`Expected one title, one canonical for the current route, and an H1 in ${path}`)
     }
     // The client replaces only the page metadata, not asset hints or styles.
     const managedHead = head.replace(
@@ -68,7 +77,7 @@ try {
       (_, tag, link) => `<${tag ?? link} data-prerendered-head=""`,
     )
     const page = template
-      .replace(/<title>[^<]*<\/title>/, '')
+      .replace(/<title\b[^>]*>[^<]*<\/title>/, '')
       .replace(/<meta (?:name="(?:description|robots|twitter:[^"]+)"|property="og:[^"]+")[^>]*>/g, '')
       .replace('</head>', () => `${managedHead}\n${stylesFor(path)}\n${snapshotStyle}\n</head>`)
       .replace(mount, () => `<div id="root">${body}</div>`)

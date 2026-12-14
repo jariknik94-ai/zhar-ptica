@@ -3,15 +3,22 @@ import { StaticRouter } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import Home from './pages/Home/Home'
 import PricePage from './pages/PricePage/PricePage'
+import Politics from './pages/Politics/Politics'
+
+const pages = {
+  '/': <Home />,
+  '/price': <PricePage />,
+  '/privacy': <Politics />,
+  '/consent': <Politics showConsent />,
+}
 
 // Render the same components as the client, without running effects, tracking or forms.
-export async function renderPage(path: '/' | '/price') {
-  const Page = path === '/' ? Home : PricePage
+export async function renderPage(path: keyof typeof pages) {
   const { prelude } = await prerender(
     <HelmetProvider>
       <StaticRouter location={path}>
         <div data-prerendered="">
-          <Page />
+          {pages[path]}
         </div>
       </StaticRouter>
     </HelmetProvider>,

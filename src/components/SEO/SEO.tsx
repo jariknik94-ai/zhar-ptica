@@ -25,7 +25,7 @@ export default function SEO({
   breadcrumbs = [],
 }: SEOProps) {
   useLayoutEffect(() => {
-    document.head.querySelectorAll('[data-prerendered-head]').forEach((tag) => tag.remove());
+    document.head.querySelectorAll('[data-prerendered-head], title[data-fallback-title]').forEach((tag) => tag.remove());
   }, []);
 
   const canonicalUrl = `${SITE_URL}${canonical}`;
