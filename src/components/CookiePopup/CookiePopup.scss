@@ -208,3 +208,7 @@
   --cookie-reject-border: rgba(41, 39, 36, 0.16);
   --cookie-reject-text: #292724;
 }
+
+body:has(.booking-dialog[open]) .cookie {
+  visibility: hidden;
+}

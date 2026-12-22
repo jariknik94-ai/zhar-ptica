@@ -6,19 +6,18 @@ import { build } from 'vite'
 const template = await readFile('dist/index.html', 'utf8')
 const manifest = JSON.parse(await readFile('dist/.vite/manifest.json', 'utf8'))
 const politicsEntry = 'src/pages/Politics/Politics.tsx'
-const asyncStyles = {
-  '/': ['Services', 'Advantages', 'Reviews', 'Process', 'BeforeAfter'].map(
-    (name) => `src/components/${name}/${name}.tsx`,
-  ),
-  '/price': ['src/pages/PricePage/PricePage.tsx'],
-  '/privacy': [politicsEntry],
-  '/consent': [politicsEntry],
-  '/404': [], // The error page's stylesheet is already in the client entry.
+const routeEntries = {
+  '/': 'src/pages/Home/Home.tsx',
+  '/price': 'src/pages/PricePage/PricePage.tsx',
+  '/privacy': politicsEntry,
+  '/consent': politicsEntry,
+  '/404': 'src/pages/NotFound/NotFound.tsx',
 }
 
-function stylesFor(path) {
+function resourcesFor(path) {
   const visited = new Set()
   const css = new Set()
+  const modules = new Set()
   function visit(key) {
     if (visited.has(key)) return
     visited.add(key)
@@ -26,11 +25,15 @@ function stylesFor(path) {
     if (!chunk) throw new Error(`Missing Vite manifest entry: ${key}`)
     for (const dep of chunk.imports ?? []) visit(dep)
     for (const style of chunk.css ?? []) css.add(style)
+    modules.add(chunk.file)
   }
-  asyncStyles[path].forEach(visit)
-  // Vite already includes the entry stylesheet in index.html.
-  return [...css].filter((file) => !template.includes(`href="/${file}"`))
-    .map((file) => `<link rel="stylesheet" href="/${file}">`).join('\n')
+  visit(routeEntries[path])
+  // The route should download in parallel with the shared client entry.
+  const missingFromTemplate = (file) => !template.includes(`href="/${file}"`)
+  return [
+    ...[...css].filter(missingFromTemplate).map((file) => `<link rel="stylesheet" href="/${file}">`),
+    ...[...modules].filter(missingFromTemplate).map((file) => `<link rel="modulepreload" crossorigin href="/${file}">`),
+  ].join('\n')
 }
 
 // Framer Motion's entry animations are applied by the client as before.
@@ -59,7 +62,7 @@ try {
   })
   const { renderPage } = await import(pathToFileURL(join(temp, 'render.mjs')).href)
   await mkdir('dist/_prerender', { recursive: true })
-  for (const path of Object.keys(asyncStyles)) {
+  for (const path of Object.keys(routeEntries)) {
     const name = path.slice(1) || 'home'
     const rendered = await renderPage(path)
     const start = rendered.indexOf('<div data-prerendered=""')
@@ -78,7 +81,7 @@ try {
     if (titles.length !== 1 || !validCanonical || !validRobots || !/<h1\b/.test(body)) {
       throw new Error(`Expected one title, route-specific metadata and an H1 in ${path}`)
     }
-    // The client replaces only the page metadata, not asset hints or styles.
+    // The client replaces the prerendered content and page metadata when its route is ready.
     const managedHead = head.replace(
       /<(title|meta|script)(?=[\s>])|<(link)(?=\s+rel="canonical")/g,
       (_, tag, link) => `<${tag ?? link} data-prerendered-head=""`,
@@ -86,8 +89,8 @@ try {
     const page = template
       .replace(/<title\b[^>]*>[^<]*<\/title>/, '')
       .replace(/<meta (?:name="(?:description|robots|twitter:[^"]+)"|property="og:[^"]+")[^>]*>/g, '')
-      .replace('</head>', () => `${managedHead}\n${stylesFor(path)}\n${snapshotStyle}\n</head>`)
-      .replace(mount, () => `<div id="root">${body}</div>`)
+      .replace('</head>', () => `${managedHead}\n${resourcesFor(path)}\n${snapshotStyle}\n</head>`)
+      .replace(mount, () => `<div id="root">${body}<div id="app" style="display:contents"></div></div>`)
     await writeFile(`dist/_prerender/${name}.html`, page)
     console.log(`Generated HTML: ${path}`)
   }

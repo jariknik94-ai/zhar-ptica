@@ -1,15 +1,17 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { domAnimation, LazyMotion } from 'framer-motion'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
-import Home from './pages/Home/Home.tsx'
+import CookiePopup from './components/CookiePopup/CookiePopup'
 import ScrollToTop from './components/ScrollToTop/ScrollToTop'
-import NotFound from './pages/NotFound/NotFound'
+import { readAnalyticsConsent } from './data/analyticsConsent'
 import { recordPageView } from './data/siteStatistics'
 
+const Home = lazy(() => import('./pages/Home/Home'))
 const PricePage = lazy(() => import('./pages/PricePage/PricePage.tsx'))
 const Politics = lazy(() => import('./pages/Politics/Politics'))
-const CookiePopup = lazy(() => import('./components/CookiePopup/CookiePopup'))
 const StatisticsPage = lazy(() => import('./pages/StatisticsPage/StatisticsPage'))
+const NotFound = lazy(() => import('./pages/NotFound/NotFound'))
 
 function LegacyPoliticsRedirect() {
   const { search, hash } = useLocation()
@@ -21,6 +23,7 @@ function AppContent() {
   const { pathname } = useLocation()
   const page = pathname.toLowerCase().replace(/\/+$/, '') || '/'
   const lastPage = useRef('')
+  const [analyticsVisible, setAnalyticsVisible] = useState(() => readAnalyticsConsent() === null)
 
   useEffect(() => {
     if (lastPage.current === page) return
@@ -38,11 +41,9 @@ function AppContent() {
 
   return (
     <>
-      <ScrollToTop />
-
-      <Suspense fallback={<div style={{ minHeight: '100svh' }} />}>
+      <Suspense fallback={null}>
         <Routes>
-          <Route path='/' element={<Home />} />
+          <Route path='/' element={<Home analyticsVisible={analyticsVisible} />} />
           <Route path='/price' element={<PricePage />} />
           <Route path='/privacy' element={<Politics />} />
           <Route path='/consent' element={<Politics showConsent />} />
@@ -50,9 +51,10 @@ function AppContent() {
           <Route path='/politics' element={<LegacyPoliticsRedirect />} />
           <Route path='*' element={<NotFound />} />
         </Routes>
-
-        {page !== '/stats' && <CookiePopup />}
+        <ScrollToTop />
       </Suspense>
+
+      {page !== '/stats' && <CookiePopup visible={analyticsVisible} setVisible={setAnalyticsVisible} />}
     </>
   )
 }
@@ -60,7 +62,9 @@ function AppContent() {
 function App() {
   return (
     <BrowserRouter>
-      <AppContent />
+      <LazyMotion features={domAnimation} strict>
+        <AppContent />
+      </LazyMotion>
     </BrowserRouter>
   )
 }

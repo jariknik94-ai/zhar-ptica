@@ -1,3 +1,4 @@
+import { domAnimation, LazyMotion } from 'framer-motion'
 import { prerender } from 'react-dom/static'
 import { StaticRouter } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
@@ -20,7 +21,9 @@ export async function renderPage(path: keyof typeof pages) {
     <HelmetProvider>
       <StaticRouter location={path}>
         <div data-prerendered="">
-          {pages[path]}
+          <LazyMotion features={domAnimation} strict>
+            {pages[path]}
+          </LazyMotion>
         </div>
       </StaticRouter>
     </HelmetProvider>,

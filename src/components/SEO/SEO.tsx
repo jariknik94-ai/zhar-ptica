@@ -26,6 +26,7 @@ export default function SEO({
 }: SEOProps) {
   useLayoutEffect(() => {
     document.head.querySelectorAll('[data-prerendered-head], title[data-fallback-title]').forEach((tag) => tag.remove());
+    document.querySelector('#root > [data-prerendered]')?.remove();
   }, []);
 
   const canonicalUrl = canonical ? `${SITE_URL}${canonical}` : null;

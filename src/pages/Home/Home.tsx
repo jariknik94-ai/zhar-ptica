@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import Navbar from '../../components/Navbar/Navbar';
@@ -12,41 +12,42 @@ import BookingModal from '../../components/BookingModal/BookingModal';
 import type { BookingDraft } from '../../components/BookingModal/BookingModal';
 import { recordSiteEvent } from '../../data/siteStatistics';
 
-// LAZY LOADED SECTIONS
-const Services = lazy(() => import('../../components/Services/Services'));
-const Advantages = lazy(() => import('../../components/Advantages/Advantages'));
-const Reviews = lazy(() => import('../../components/Reviews/Reviews'));
-const Process = lazy(() => import('../../components/Process/Process'));
-const BeforeAfter = lazy(() => import('../../components/BeforeAfter/BeforeAfter'));
+import Services from '../../components/Services/Services';
+import Advantages from '../../components/Advantages/Advantages';
+import Reviews from '../../components/Reviews/Reviews';
+import Process from '../../components/Process/Process';
+import BeforeAfter from '../../components/BeforeAfter/BeforeAfter';
 
 type BookingMode = 'popup' | 'modal';
 
 // Черновик нужен только для возврата к форме из текста согласия.
 let bookingReturn: { key: string; mode: BookingMode; draft: BookingDraft } | null = null;
 
-function Home() {
+function Home({ analyticsVisible = false }: { analyticsVisible?: boolean }) {
   const { key } = useLocation();
   const restoredBooking = bookingReturn?.key === key ? bookingReturn : null;
   const [bookingMode, setBookingMode] = useState<BookingMode | null>(restoredBooking?.mode ?? null);
-  const [returningToBooking] = useState(restoredBooking !== null);
   const [footerVisible, setFooterVisible] = useState(false);
   const bookingTimer = useRef<number | undefined>(undefined);
   const footerRef = useRef<HTMLElement>(null);
+  const bookingStarted = useRef(restoredBooking !== null);
   const automaticOpeningCounted = useRef(restoredBooking?.mode === 'popup');
-  const automaticPopupVisible = bookingMode === 'popup' && !footerVisible;
+  const automaticPopupVisible = bookingMode === 'popup' && !analyticsVisible && !footerVisible;
 
   useEffect(() => {
     bookingReturn = null;
-    if (returningToBooking) return;
+  }, []);
 
-    // Автоматически показываем форму через 3 секунды после открытия страницы
+  useEffect(() => {
+    if (analyticsVisible || bookingStarted.current) return;
+
     bookingTimer.current = window.setTimeout(() => {
+      bookingStarted.current = true;
       setBookingMode('popup');
     }, 3000);
 
-    // Очищаем таймер при размонтировании страницы
     return () => window.clearTimeout(bookingTimer.current);
-  }, [returningToBooking]);
+  }, [analyticsVisible]);
 
   useEffect(() => {
     if (!automaticPopupVisible || automaticOpeningCounted.current) return;
@@ -66,6 +67,7 @@ function Home() {
   // Открытие формы из Hero и других элементов страницы
   const handleBookingOpen = () => {
     recordSiteEvent('manualOpens');
+    bookingStarted.current = true;
     window.clearTimeout(bookingTimer.current);
     setBookingMode('modal');
   };
@@ -91,7 +93,6 @@ function Home() {
         <Hero onBookingClick={handleBookingOpen} />
       </section>
 
-      <Suspense fallback={null}>
         {/* SERVICES */}
         <section id="services">
           <Services />
@@ -116,7 +117,6 @@ function Home() {
         <section id="reviews">
           <Reviews />
         </section>
-      </Suspense>
 
       {/* CTA / PRICE */}
       <section id="price">

@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Reveal from '../Reveal/Reveal'
@@ -88,7 +88,7 @@ function Hero({ onBookingClick }: HeroProps) {
         <div className='hero-copy'>
           {/* Заголовок */}
           <Reveal direction='up'>
-            <motion.h1
+            <m.h1
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
@@ -98,12 +98,12 @@ function Hero({ onBookingClick }: HeroProps) {
             >
               Премиальная реставрация
               пухоперьевых изделий
-            </motion.h1>
+            </m.h1>
           </Reveal>
 
           {/* Описание */}
           <Reveal direction='up' delay={0.2}>
-            <motion.p
+            <m.p
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
@@ -113,12 +113,12 @@ function Hero({ onBookingClick }: HeroProps) {
             >
               Возвращаем мягкость, чистоту и комфорт вашим
               подушкам, одеялам и перинам. Работаем с 2011 года.
-            </motion.p>
+            </m.p>
           </Reveal>
 
           {/* Основные действия */}
           <Reveal direction='up' delay={0.35}>
-            <motion.div
+            <m.div
               className='hero-actions'
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -152,7 +152,7 @@ function Hero({ onBookingClick }: HeroProps) {
                   Подушки · Одеяла · Перины
                 </span>
               </div>
-            </motion.div>
+            </m.div>
           </Reveal>
         </div>
 
