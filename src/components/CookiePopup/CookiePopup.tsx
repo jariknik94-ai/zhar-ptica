@@ -14,8 +14,7 @@ import {
 } from '../../data/analyticsConsent'
 import './CookiePopup.scss'
 
-function CookiePopup() {
-  const [visible, setVisible] = useState(() => readAnalyticsConsent() === null)
+function CookiePopup({ visible, setVisible }: { visible: boolean; setVisible: (visible: boolean) => void }) {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const banner = useRef<HTMLDivElement>(null)
@@ -56,7 +55,7 @@ function CookiePopup() {
       window.removeEventListener('storage', syncChoice)
       window.removeEventListener('online', applySavedChoice)
     }
-  }, [])
+  }, [setVisible])
 
   useEffect(() => {
     if (visible && settingsTrigger.current) banner.current?.focus({ preventScroll: true })

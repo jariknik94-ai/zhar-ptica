@@ -5,7 +5,10 @@ import { HelmetProvider } from 'react-helmet-async'
 import App from './App'
 import './styles/global.scss'
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+// На готовых страницах отдельный контейнер сохраняет исходный HTML до запуска маршрута.
+const mount = document.getElementById('app') ?? document.getElementById('root')!
+
+ReactDOM.createRoot(mount).render(
   <React.StrictMode>
     <HelmetProvider>
       <App />

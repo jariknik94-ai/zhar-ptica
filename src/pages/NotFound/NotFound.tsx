@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { FiArrowLeft, FiHome } from 'react-icons/fi'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import SEO from '../../components/SEO/SEO'
 import './NotFound.scss'
 
@@ -15,7 +15,7 @@ function NotFound() {
       <div className="not-found__glow not-found__glow--one" />
       <div className="not-found__glow not-found__glow--two" />
 
-      <motion.div
+      <m.div
         className="not-found__content"
         initial={{ opacity: 0, y: 25 }}
         animate={{ opacity: 1, y: 0 }}
@@ -45,7 +45,7 @@ function NotFound() {
         {/* <span className="not-found__note">
           Всё лишнее восстановим. Даже маршрут.
         </span> */}
-      </motion.div>
+      </m.div>
     </main>
   )
 }

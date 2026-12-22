@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import type { ReactNode } from 'react'
 import './Reveal.scss'
 
@@ -34,7 +34,7 @@ function Reveal({
   className = '',
 }: Props) {
   return (
-    <motion.div
+    <m.div
       className={`reveal ${className}`.trim()}
       initial={getInitialPosition(direction)}
       whileInView={{
@@ -56,7 +56,7 @@ function Reveal({
       }}
     >
       {children}
-    </motion.div>
+    </m.div>
   )
 }
 
